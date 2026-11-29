@@ -147,16 +147,16 @@ class WorldResource {
 
   get isEmpty() { return this.amount <= 0; }
 
-  draw(ctx, highlight = false, isClosest = false) {
+  draw(ctx, highlight = false, isClosest = false, respawnSpeedMult = 1.0) {
     const x = Math.round(this.x);
     const y = Math.round(this.y);
     const theme = RESOURCE_THEME[this.type] || RESOURCE_THEME.wood;
 
     ctx.save();
     if (this.isEmpty) {
-      // 枯渇・再生待ち状態も何が再生中か一目で分かるプレート表示
+      // 枯渇・再生待ち状態も何が再生中か一目で分かるプレート表示（街Lv速度倍率を反映）
       const progress = Math.max(0, Math.min(1, 1 - this.respawnTimer / this.RESPAWN_TIME));
-      const remSec = Math.max(1, Math.ceil(this.respawnTimer));
+      const remSec = Math.max(1, Math.ceil(this.respawnTimer / Math.max(0.1, respawnSpeedMult || 1.0)));
 
       ctx.beginPath();
       ctx.arc(x, y, 16, 0, Math.PI * 2);
@@ -318,7 +318,7 @@ class ResourceManager {
     this.nodes.forEach(n => n.update(dt, respawnSpeedMult));
   }
 
-  draw(ctx, playerPos = null, gatherRadius = 0) {
+  draw(ctx, playerPos = null, gatherRadius = 0, respawnSpeedMult = 1.0) {
     let closestId = null;
     if (playerPos && gatherRadius > 0) {
       const nearby = this.getNearby(playerPos.x, playerPos.y, gatherRadius);
@@ -327,7 +327,7 @@ class ResourceManager {
     this.nodes.forEach(n => {
       const inRange = !!(playerPos && gatherRadius > 0 && !n.isEmpty &&
         Math.hypot(n.x - playerPos.x, n.y - playerPos.y) < gatherRadius);
-      n.draw(ctx, inRange, n.id === closestId);
+      n.draw(ctx, inRange, n.id === closestId, respawnSpeedMult);
     });
   }
 

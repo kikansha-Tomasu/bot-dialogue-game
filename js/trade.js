@@ -1308,6 +1308,20 @@ class OrderBook {
         if (this.isOpen) this._renderChart();
       });
     });
+
+    // 注文一覧の成立・取消ボタン（イベント委譲で毎回再登録を回避）
+    this._list?.addEventListener("click", e => {
+      const execBtn = e.target.closest(".execute-btn:not([disabled])");
+      if (execBtn) {
+        const executed = this.executeOrder(parseInt(execBtn.dataset.id, 10), this._player);
+        if (executed && this.onExecute) this.onExecute(executed, this._player);
+        return;
+      }
+      const cancelBtn = e.target.closest(".cancel-btn");
+      if (cancelBtn && this._player) {
+        this.cancelOrder(parseInt(cancelBtn.dataset.id, 10), this._player.id);
+      }
+    });
   }
 
   _syncFormsToResource(resource) {
@@ -1533,17 +1547,6 @@ class OrderBook {
     }).join("");
 
     this._list.innerHTML = header + items;
-
-    this._list.querySelectorAll(".execute-btn:not([disabled])").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const executed = this.executeOrder(parseInt(btn.dataset.id, 10), this._player);
-        if (executed && this.onExecute) this.onExecute(executed, this._player);
-      });
-    });
-    this._list.querySelectorAll(".cancel-btn").forEach(btn => {
-      btn.addEventListener("click", () =>
-        this.cancelOrder(parseInt(btn.dataset.id, 10), this._player.id));
-    });
   }
 }
 

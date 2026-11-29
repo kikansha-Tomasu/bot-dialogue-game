@@ -970,7 +970,8 @@ class HuggingFaceClient {
   // 数ターンごとにキャラクター自身の長期戦略方針をLLMで見直し・更新する
   async callAIForStrategy(character, compactSummary) {
     const model = character.model || this.model;
-    const queueKey = this.mode === "browser-hf" ? "browser-hf" : model;
+    const baseModel = String(model || "").split("#")[0] || "local-llm";
+    const queueKey = this.mode === "browser-hf" ? "browser-hf" : baseModel;
     return this._withQueue(queueKey, async () => {
       const styleLabel = character.strategyProfile?.styleLabel || character.strategy?.styleLabel || "バランス型";
       const systemPrompt =
@@ -1030,7 +1031,8 @@ class HuggingFaceClient {
 
   async callAIForMasterAction(character, context, nearestName = "Player", compactContext = null) {
     const model = character.model || this.model;
-    const queueKey = this.mode === "browser-hf" ? "browser-hf" : model;
+    const baseModel = String(model || "").split("#")[0] || "local-llm";
+    const queueKey = this.mode === "browser-hf" ? "browser-hf" : baseModel;
     return this._withQueue(queueKey, async () => {
       const styleLabel = character.strategyProfile?.styleLabel || character.strategy?.styleLabel || "バランス型";
       const currentGoal = character.strategy?.goal || "採集・農業・取引で総資産1位を目指す";

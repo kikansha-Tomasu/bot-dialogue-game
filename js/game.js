@@ -5,6 +5,7 @@ class Game {
     this.keysHeld = new Set();
     this.mousePos = null;
     this._moveTarget = null;
+    this._movePath = [];
     this.lastTime = null;
     this.running = false;
     this._lastNearbyIdsKey = "";
@@ -321,6 +322,7 @@ class Game {
     if (active) {
       this.keysHeld.clear();
       this._moveTarget = null;
+      this._movePath = [];
     }
   }
 
@@ -492,9 +494,21 @@ class Game {
       const cy = e.clientY - rect.top;
 
       if (!this.buildingManager.pendingType) {
-        // 建築モード外＆モーダル非表示時はクリック／タップした位置へプレイヤーを移動（モバイル操作対応）
+        // 建築モード外＆モーダル非表示時はクリック／タップした位置へ A* 経路探索で移動（障害物迂回＋モバイル対応）
         if (!this._hasOpenModal()) {
-          this._moveTarget = { x: cx, y: cy };
+          if (this.navGrid.isReady()) {
+            const path = this.navGrid.findPath(this.player.x, this.player.y + 12, cx, cy);
+            if (path && !path.unreachable && path.length > 0) {
+              this._movePath = path.map(pt => ({ x: pt.x, y: Math.max(20, pt.y - 12) }));
+              this._moveTarget = this._movePath[this._movePath.length - 1];
+            } else {
+              this._movePath = [{ x: cx, y: cy }];
+              this._moveTarget = { x: cx, y: cy };
+            }
+          } else {
+            this._movePath = [{ x: cx, y: cy }];
+            this._moveTarget = { x: cx, y: cy };
+          }
           if (!this._hfBannerDismissed && this.apiClient?.mode === "browser-hf" && !this.apiClient._workerReady) {
             this._hfBannerDismissed = true;
             document.getElementById("hf-loader-overlay")?.classList.add("hidden");
@@ -1209,6 +1223,7 @@ class Game {
       mapSelect.blur();
       if (this.mapRenderer.setMap(nextId)) {
         this._moveTarget = null;
+        this._movePath = [];
         this.resourceManager.init(this.canvas.width, this.canvas.height, nextId);
         this.farmManager.initForMap(nextId, true);
         this.aiChars.forEach(c => {
@@ -1735,20 +1750,26 @@ class Game {
 
     if (vx !== 0 || vy !== 0) {
       this._moveTarget = null;
+      this._movePath = [];
       if (vx !== 0 && vy !== 0) {
         const inv = 1 / Math.sqrt(2);
         vx *= inv;
         vy *= inv;
       }
-    } else if (this._moveTarget) {
-      const tx = this._moveTarget.x - this.player.x;
-      const ty = this._moveTarget.y - this.player.y;
-      const dist = Math.hypot(tx, ty);
-      if (dist < 8) {
+    } else if (this._movePath && this._movePath.length > 0) {
+      while (this._movePath.length > 0) {
+        const wp = this._movePath[0];
+        const dist = Math.hypot(wp.x - this.player.x, wp.y - this.player.y);
+        if (dist < 10) {
+          this._movePath.shift();
+        } else {
+          vx = (wp.x - this.player.x) / dist;
+          vy = (wp.y - this.player.y) / dist;
+          break;
+        }
+      }
+      if (this._movePath.length === 0) {
         this._moveTarget = null;
-      } else {
-        vx = tx / dist;
-        vy = ty / dist;
       }
     }
 
@@ -1771,6 +1792,7 @@ class Game {
     // タップ移動中に壁で完全停止した場合はターゲットを解除
     if (this._moveTarget && (vx !== 0 || vy !== 0) && Math.hypot(this.player.x - prevX, this.player.y - prevY) < 0.35) {
       this._moveTarget = null;
+      this._movePath = [];
     }
     this.player.updateAnimation(vx * speed, vy * speed, dt);
   }
@@ -2188,7 +2210,7 @@ class Game {
 
     const effRadius = this._getEffectiveGatherRadius();
     this.mapRenderer.draw(ctx, w, h, this.farmManager, this.player, effRadius);
-    this.resourceManager.draw(ctx, this.player, effRadius);
+    this.resourceManager.draw(ctx, this.player, effRadius, this.progression.getRespawnSpeedMultiplier());
     this.buildingManager.draw(ctx, this.mousePos);
 
     if (this._moveTarget && !this.buildingManager.pendingType) {
