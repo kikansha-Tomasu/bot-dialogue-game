@@ -1,121 +1,131 @@
-# Bot対話ゲーム
+# Bot Dialogue Game
 
-AIキャラクターが2Dマップ上を自由に動き回り、プレイヤーや互いに会話するブラウザゲームです。  
-資源を採集し、農地で作物を育て、料理をクラフトし、建築物を建て、キャラクター間で市場取引を行うことができます。  
-**GitHub Pages 上でサーバーを立てずにそのまま動作する「サーバー不要モード」**と、**ローカルPCで高音質・高性能モデルを動かす「ローカルサーバーモード」**の両方に自動対応しています。
+日本語はこちら: [README.ja.md](README.ja.md)
 
----
+This browser game lets AI characters freely explore a 2D map and converse with the player and one another. Characters gather resources, grow crops, craft recipes, construct buildings, and trade in a shared market economy.
 
-## 特徴
-
-- **サーバー不要（GitHub Pages）でそのまま稼働**：
-  - 静的サイトを開くだけで、ブラウザ内蔵の **Hugging Face Transformers.js v3（WebGPU / WASM）** が Web Worker 上で自動起動し、無料・APIトークン不要で **Hugging Face ONNX モデル**（`onnx-community/Qwen2.5-0.5B-Instruct`・WebGPU `q4` [FP32演算] / WASM `q8` 自動セルフテスト切替）を動かします（モデルはブラウザにキャッシュされます）。
-  - 読み上げ音声もブラウザ内蔵の **ZEN-TTS v1.4.0（44.1kHz NSF デコーダ＋5感情スタイル連続制御：`marine`・`hashiro`・`kikka`）** が専用 Web Worker（WebGPU / CPU WASM SIMD 自動切替）で動作し、セリフの内容や語尾に応じて感情・抑揚を動的に変化させた自然な日本語音声を合成します（Cache API キャッシュ対応）。
-- **ローカル高音質・高性能モード（`server.py` / `起動.bat`）**：
-  - `http://127.0.0.1:8765` で起動すると自動的にローカルサーバーへ接続し、**Google Gemma 3 4B Instruct**（`unsloth/gemma-3-4b-it-GGUF`, `Q4_K_M`）＋ **Style-Bert-VITS2 JP-Extra**（あみたろ / `jvnv-M1-jp` / `jvnv-F2-jp`）で自然な日本語会話と高品質な音声合成が完全無料・回数無制限で楽しめます。
-- **全員が「総資産ランキング1位」を競う完全市場経済ライバル競争**：
-  - **🎩 Alice**（相場転売型）・**🎭 Bob**（建築投資型）・**🌸 Carol**（農業料理型）・**Player** が、資源採集・**8種作物の農業プログレッション（Stage 0〜3）**・**6種レシピの料理クラフト**・建築・**全18品目（資源・作物・料理）対応の板寄せ取引所**・街発展（Lv.0〜5）を駆使してトップ（総資産 `150🪙` または 街 `Lv.5` 到達）を競います。
-  - **AI長期戦略メモリ**：Alice / Bob / Carol はそれぞれ固有の勝ち筋と長期作戦（`strategy`）を保持し、順位・相場・在庫・建物・農地の変化に応じて数ターンごとにLLMで戦略を見直しながら行動・交渉します（現在の作戦は `📦 所持品 (I)` のライバルランキングで確認可能）。
-  - **固定コイン報酬なし**：作物の収穫や料理の完成、街発展の時間経過ではコインは増えません。売りたい資源・作物・料理を **取引板（`T`）** に自由価格で注文し、相手との取引が成立して初めてコインが増えます。
-- **4種類のマップ**：`Central Plaza` / `Shopping Street` / `Forest Hamlet` / `Farm Riverside` を画面上部から即座に切替可能。
+It supports both **serverless mode on GitHub Pages** and a **local server mode** for higher-quality, higher-performance AI and speech models.
 
 ---
 
-## 遊び方（2通りの起動方法）
+## Features
 
-### 方法1：サーバー不要で遊ぶ（GitHub Pages）
-
-- **公開プレイURL**：[https://kikansha-Tomasu.github.io/bot-dialogue-game/](https://kikansha-Tomasu.github.io/bot-dialogue-game/)
-
-1. GitHub リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** に設定すると、`.github/workflows/pages.yml` が自動で静的サイトをデプロイします。
-2. 公開された GitHub Pages URL をブラウザ（Chrome / Edge 推奨・WebGPU 対応環境だと高速）で開くだけで、サーバー起動・環境構築・APIキー不要ですぐに遊べます。
-   - 初回のみブラウザ内で Hugging Face AI モデルを読み込みます（画面左上に `⏳ HF AI読込 XX%` と表示され、読み込み中もそのまま遊べます）。
-
-### 方法2：ローカルPCで Gemma 3 4B ＋ Style-Bert-VITS2 音声を使う
-
-1. Python 3.12 と依存パッケージを準備します（`pip install -r requirements.txt`）。
-2. **`起動.bat` をダブルクリック**（または `python server.py` を実行）します。
-   - `.env` や `HF_TOKEN` は不要です（完全無料の公開 Hugging Face GGUF / Style-Bert-VITS2 モデルを自動ダウンロードします）。
-3. ブラウザで `http://127.0.0.1:8765` が開きます。
+- **Serverless mode on GitHub Pages**
+  - Open the static site and the browser runs **Hugging Face Transformers.js v3** through Web Workers with WebGPU or WASM.
+  - **Hugging Face ONNX model:** `onnx-community/Qwen2.5-0.5B-Instruct`
+  - **WebGPU:** `q4` quantization with FP32 compute
+  - **WASM:** `q8` quantization with automatic self-test switching
+  - Models are cached in the browser. No server, API key, or Hugging Face token is required.
+  - **ZEN-TTS v1.4.0** runs in a dedicated Web Worker with WebGPU or CPU WASM SIMD. Its 44.1 kHz NSF decoder supports the `marine`, `hashiro`, and `kikka` voice styles and dynamically varies Japanese speech prosody based on dialogue and sentence endings.
+- **Local high-quality mode (`server.py` / `Start.bat`)**
+  - The game connects to `http://127.0.0.1:8765`.
+  - **Google Gemma 3 4B Instruct:** `unsloth/gemma-3-4b-it-GGUF`, `Q4_K_M`
+  - **Style-Bert-VITS2 JP-Extra:** Amitaro, `jvnv-M1-jp`, and `jvnv-F2-jp`
+- **Full market economy**
+  - **Alice** (market trading), **Bob** (building investment), **Carol** (farming and cooking), and the **Player** compete for the highest total assets or the highest town level.
+  - Gather resources, grow eight crop types through stages 0-3, cook six recipes, construct buildings, trade 18 resource, crop, and recipe products, and develop the town from level 0 to 5.
+  - Win by reaching `150 coins` in total assets or town level `5`.
+  - Alice, Bob, and Carol remember a personal winning strategy and periodically ask the LLM to revise it based on rank, market prices, inventory, buildings, and farmland.
+  - Crops, cooked dishes, and town progression do not generate fixed coin rewards. List resources, crops, or dishes on the **trade board (`T`)** at a chosen price; coins are exchanged only when a trade succeeds.
+- **Four maps:** `Central Plaza`, `Shopping Street`, `Forest Hamlet`, and `Farm Riverside`, selectable from the top of the screen.
 
 ---
 
-## 使用している Hugging Face AI モデル
+## How to Play
 
-| 動作モード | LLM（会話・行動判断） | 音声（TTS） | サーバー / 課金 |
+### Option 1: Serverless GitHub Pages
+
+**Play URL:** [https://kikansha-Tomasu.github.io/bot-dialogue-game/](https://kikansha-Tomasu.github.io/bot-dialogue-game/)
+
+1. In the GitHub repository, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. `.github/workflows/pages.yml` then deploys the static site automatically.
+2. Open the published GitHub Pages URL in a browser (Chrome or Edge is recommended, especially for WebGPU).
+   - The first run downloads Hugging Face models into the browser cache. Loading progress appears at the upper left as `⏳ HF AI読込 XX%`, and play continues during loading.
+
+### Option 2: Local Gemma 3 4B and Style-Bert-VITS2
+
+1. Install Python 3.12 and dependencies: `pip install -r requirements.txt`.
+2. Double-click `起動.bat`, or run `python server.py`.
+   - `.env` and `HF_TOKEN` are not required. The public Hugging Face GGUF and Style-Bert-VITS2 models download automatically.
+3. Open `http://127.0.0.1:8765`.
+
+---
+
+## Hugging Face AI Models
+
+| Mode | LLM (conversation and decisions) | Speech (TTS) | Server / Cost |
 |---|---|---|---|
-| **GitHub Pages（サーバー不要）** | `onnx-community/Qwen2.5-0.5B-Instruct`（WebGPU `q4` [FP32演算] / WASM `q8` 自動切替） | **ZEN-TTS v1.4.0**（44.1kHz 感情表現対応・WebGPU / WASM SIMD）<br>`marine`（Alice）/ `hashiro`（Bob）/ `kikka`（Carol） | **サーバー不要・無料** |
-| **ローカルサーバー（`server.py`）** | `unsloth/gemma-3-4b-it-GGUF`（Google Gemma 3 4B `Q4_K_M`） | `litagin/sbv2_amitaro`（Alice）<br>`litagin/style_bert_vits2_jvnv`（Bob `M1` / Carol `F2`） | ローカル無料・API枠不要 |
+| **GitHub Pages (serverless)** | `onnx-community/Qwen2.5-0.5B-Instruct` (WebGPU `q4` / WASM `q8` with automatic switching) | **ZEN-TTS v1.4.0** (44.1 kHz, emotion, WebGPU / WASM SIMD)<br>`marine` (Alice), `hashiro` (Bob), `kikka` (Carol) | No server, free |
+| **Local server (`server.py`)** | `unsloth/gemma-3-4b-it-GGUF` (Google Gemma 3 4B `Q4_K_M`) | `litagin/sbv2_amitaro` (Alice)<br>`litagin/style_bert_vits2_jvnv` (Bob `M1` / Carol `F2`) | Free on local PC, no API quota |
 
 ---
 
-## 操作方法
+## Controls
 
-※ チャット入力欄やフォーム入力中（日本語IME変換中を含む）はゲーム操作キーが自動無効化されます。
+Game keys are automatically disabled while chat fields or form inputs are active, including during Japanese IME composition.
 
-| キー | 内容 |
-|------|------|
-| `WASD` / 矢印キー | プレイヤー移動（建物・森・池は壁沿いスライドで回避） |
-| `E` | 近くの資源を採集／収穫可能な自分の畑を収穫（範囲内で `[E]` 表示） |
-| `B` | 建築メニューを開く／閉じる（設置中は取消） |
-| `U` | 街の発展・農業・料理・能力強化・アバターパネルを開く／閉じる |
-| `T` | 取引板を開く／閉じる |
-| `I` | インベントリ・ライバル総資産ランキングを開く／閉じる |
-| `Esc` | 開いているパネルを閉じる／建築設置をキャンセル |
+| Key | Action |
+|------|--------|
+| `WASD` / Arrow keys | Move the player. Slide along buildings, forests, and ponds. |
+| `E` | Gather a nearby resource or harvest a ready crop from your own plot. |
+| `B` | Open or close the building menu. Cancel placement while building. |
+| `U` | Open or close town development, farming, cooking, upgrades, and avatar panels. |
+| `T` | Open or close the trade board. |
+| `I` | Open or close inventory and the rival total-assets ranking. |
+| `Esc` | Close the open panel or cancel building placement. |
 
 ---
 
-## ファイル構成
+## Project Structure
 
 ```text
-Bot対話ゲーム/
-├── index.html                        ← エントリーHTML（相対パスで静的配信対応）
-├── colors.js                         ← カラーパレット定義
-├── .nojekyll                         ← GitHub Pages 静的配信マーカー
-├── .github/workflows/pages.yml       ← GitHub Pages 自動デプロイワークフロー
-├── css/style.css                     ← UI・アクセシビリティ対応スタイル
+Bot Dialogue Game/
+├── index.html                        ← Entry HTML with relative static-path support
+├── colors.js                         ← Color palette definitions
+├── .nojekyll                         ← GitHub Pages static-serving marker
+├── .github/workflows/pages.yml       ← GitHub Pages deployment workflow
+├── css/style.css                     ← UI and accessibility styles
 ├── js/
-│   ├── hf-browser-worker.js          ← サーバー不要用 Hugging Face Transformers.js Web Worker
-│   ├── hf-tts-worker.js              ← サーバー不要用 ZEN-TTS (44.1kHz 感情対応) 日本語音声 Web Worker
-│   ├── api.js                        ← Hugging Face AI クライアント（ローカル／ブラウザ自動切替）
-│   ├── tts.js                        ← 音声管理（Style-Bert-VITS2 ／ 自然日本語ブラウザ音声）
-│   ├── config.js                     ← ゲーム・キャラクター設定
-│   ├── resources.js                  ← 資源ノード管理＆高視認描画
-│   ├── inventory.js                  ← インベントリ＆総資産評価
-│   ├── buildings.js                  ← 建築物配置・資源自動生産
-│   ├── trade.js                      ← 板寄せ取引所・チャート・テクニカル指標
-│   ├── pathfinding.js                ← コリジョン＆8方向A*経路探索
-│   ├── farming.js                    ← 8種作物農業プログレッション＆6種料理クラフト
-│   ├── progression.js                ← 街発展（Lv.0〜5）・強化・アバター・優勝判定
-│   ├── storage.js                    ← localStorage 自動セーブ＆復元
-│   ├── characters.js                 ← キャラクター移動・A*追従・アニメーション
-│   ├── map.js                        ← タイルマップ・街発展レイヤー・農地描画
-│   ├── chat.js                       ← チャット履歴・メンション・XSS対策
-│   ├── ai-brain.js                   ← AI自律行動・常時HF再接続・オフライン応答
-│   └── game.js                       ← メインループ・HUD・UI制御
-├── characters/                       ← キャラクター＆動物アバタースプライト
-├── map-assets/                       ← タイルマップ・建物・作物・街発展アセット
-├── server.py                         ← ローカル高音質サーバー（任意）
-├── 起動.bat                           ← Windows ローカルサーバー起動スクリプト（任意）
+│   ├── hf-browser-worker.js          ← Serverless Hugging Face Transformers.js web worker
+│   ├── hf-tts-worker.js              ← Serverless ZEN-TTS 44.1 kHz speech web worker
+│   ├── api.js                        ← Hugging Face client for local/browser switching
+│   ├── tts.js                        ← Speech manager for Style-Bert-VITS2 and browser TTS
+│   ├── config.js                     ← Game and character configuration
+│   ├── resources.js                  ← Resource nodes and accessible rendering
+│   ├── inventory.js                  ← Inventory and total-assets valuation
+│   ├── buildings.js                  ← Building placement and automatic production
+│   ├── trade.js                      ← Matching exchange, charts, and technical indicators
+│   ├── pathfinding.js                ← Collision and eight-direction A* pathfinding
+│   ├── farming.js                    ← Eight-crop progression and six recipes
+│   ├── progression.js                ← Town levels 0-5, upgrades, avatars, and win checks
+│   ├── storage.js                    ← Automatic localStorage save and restore
+│   ├── characters.js                 ← Character movement, A* follow behavior, and animation
+│   ├── map.js                        ← Tile map, town progression layers, and farms
+│   ├── chat.js                       ← Chat history, mentions, and XSS protection
+│   ├── ai-brain.js                   ← Autonomous AI, persistent HF reconnection, and offline replies
+│   └── game.js                       ← Main loop, HUD, and UI controls
+├── characters/                       ← Character and animal avatar sprites
+├── map-assets/                       ← Tile maps, buildings, crops, and town assets
+├── server.py                         ← Optional local high-quality server
+├── 起動.bat                           ← Optional Windows local-server launcher
 └── tests/
-    ├── test_server.py                ← サーバー＆セキュリティ単体テスト（unittest）
-    └── game_logic.test.mjs           ← ゲームロジック＆サーバーレス動作テスト（node:test）
+    ├── test_server.py                ← Server and security unit tests
+    └── game_logic.test.mjs           ← Game logic and serverless behavior tests
 ```
 
 ---
 
-## テストの実行
+## Running Tests
 
 ```bash
-# Python サーバー＆セキュリティテスト
+# Python server and security tests
 python -m unittest discover -s tests -v
 
-# Node.js ゲームロジック＆サーバーレス動作テスト（Node 20+）
+# Node.js game logic and serverless behavior tests (Node 20+)
 node --test tests/game_logic.test.mjs
 ```
 
 ---
 
-## クレジット
+## Credits
 
-- 音声合成：ZEN-TTS（[https://zenryokukikai.com](https://zenryokukikai.com)）
+- Speech synthesis: ZEN-TTS ([https://zenryokukikai.com](https://zenryokukikai.com))
